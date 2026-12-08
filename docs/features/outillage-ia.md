@@ -54,7 +54,7 @@ Scripts de `.claude/hooks/`, déclarés dans `.claude/settings.json`.
 | Avant une commande shell          | `garde-git.ts`       | Refuse : `gh pr merge`, push forcé, push sur `main`, commit en HEAD détaché, `Co-Authored-By` ou "Generated with" dans un commit ou une PR                   |
 | Après l'édition d'un fichier      | `rappel-synchro.ts`  | Si le fichier fait partie de [fichiers-synchronises.md](../protocole/fichiers-synchronises.md), rappelle de reporter le changement et de mettre la doc à jour |
 
-`garde-git.ts` analyse la commande au mieux : un `cd` suivi d'un `git` dans la même commande n'est pas suivi. Ce n'est pas une barrière de sécurité, seulement un garde-fou contre les oublis.
+`garde-git.ts` analyse la commande au mieux. Les `git switch` et `git checkout` d'une commande composée sont suivis : dans `git switch -c feature/x && git push -u origin HEAD`, le push est jugé sur `feature/x`. Un `cd` suivi d'un `git` dans la même commande ne l'est pas. Ce n'est pas une barrière de sécurité, seulement un garde-fou contre les oublis.
 
 Pour tester un hook à la main : `echo '{"tool_input":{"command":"git push origin main"},"cwd":"."}' | bun .claude/hooks/garde-git.ts`.
 
