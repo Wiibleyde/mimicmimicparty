@@ -9,6 +9,8 @@ Les types des messages existent en deux copies, `src/ws/protocol.ts` (back, avec
 - Première connexion : `ws://localhost:3000/ws?token=<token>`, avec le `token` obtenu en créant ou en rejoignant une salle en HTTP (`POST /rooms/create`, `POST /rooms/{code}/join`). Le `token` est à usage unique.
 - Reconnexion : le client ouvre `/ws?rejoin` (sans `token`) et envoie `rejoin { code, sessionToken }` dans les 10 s, avec le `sessionToken` de la réponse HTTP. Le serveur répond comme à une première connexion.
 
+- L'ouverture de `/ws` et de `/ws/account` est refusée en 403 si l'en-tête `Origin` est présent et différent de `FRONT_ORIGIN` (`comptes.md` du back).
+
 Détail des règles (délai de grâce, remplacement d'une connexion, `INVALID_SESSION`) : `rooms.md` du back. Comportement du client : `connexion-perdue.md` du front.
 
 ## Messages
@@ -17,11 +19,13 @@ Objets JSON `{ type, payload }`.
 
 Le `color` d'un joueur vaut `chart-1` à `chart-8` (`PLAYER_COLORS` de `src/game/runtime/room.ts` du back, `PLAYER_COLORS` de `src/lib/player-colors.ts` du front, à garder alignés) et n'est porté que par un joueur de la salle : le back refuse une couleur prise à la jonction HTTP (`COLOR_TAKEN`, voir `rooms.md` du back).
 
+`userId` est l'id du compte du joueur, `null` pour un invité. `avatarUrl` est le chemin de son avatar (`/avatars/<fichier>.webp`, à préfixer par l'URL de l'API), `null` pour un invité ou un compte sans avatar. Les mêmes champs sont dans la réponse HTTP de création et de jonction.
+
 | Sens             | `type`                | `payload`                                                               | Description                                                                                                                                                                                                                                                                                              |
 | ---------------- | --------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | serveur → client | `welcome`             | `{ clientId: string }`                                                  | Envoyé à la connexion, `clientId` = `playerId`                                                                                                                                                                                                                                                           |
 | client → serveur | `rejoin`              | `{ code: string, sessionToken: string }`                                | Premier message d'une connexion `/ws?rejoin`, voir [Connexion](#connexion)                                                                                                                                                                                                                               |
-| serveur → client | `players_updated`     | `{ hostId, players: { id, nickname, color, lobbyReady, connected }[] }` | Liste des joueurs de la salle, envoyée après `welcome` puis à chaque arrivée, départ, déconnexion, reconnexion ou changement de `lobbyReady`                                                                                                                                                             |
+| serveur → client | `players_updated`     | `{ hostId, players: { id, nickname, color, userId, avatarUrl, lobbyReady, connected }[] }` | Liste des joueurs de la salle, envoyée après `welcome` puis à chaque arrivée, départ, déconnexion, reconnexion ou changement de `lobbyReady`                                                                                                                                                             |
 | serveur → client | `player_disconnected` | `{ playerId: string }`                                                  | Un joueur a perdu sa connexion, il garde sa place pendant le délai de grâce                                                                                                                                                                                                                              |
 | serveur → client | `player_reconnected`  | `{ playerId: string }`                                                  | Un joueur s'est reconnecté par `rejoin`                                                                                                                                                                                                                                                                  |
 | client → serveur | `lobby_ready`         | `{ ready: boolean }`                                                    | Statut prêt en lobby, requis pour tous les joueurs sauf l'hôte avant `start_game`                                                                                                                                                                                                                        |
@@ -44,10 +48,26 @@ Le `color` d'un joueur vaut `chart-1` à `chart-8` (`PLAYER_COLORS` de `src/game
 | serveur → client | `echo`                | `{ text: string }`                                                      | Renvoie le texte reçu                                                                                                                                                                                                                                                                                    |
 | serveur → client | `error`               | `{ code, message }`                                                     | Message invalide (`INVALID_JSON`, `INVALID_MESSAGE`), refusé (`NOT_HOST`, `GAME_ALREADY_STARTED`, `PLAYERS_NOT_READY`, `NOT_ENOUGH_SOUNDS`, `ROUND_NOT_FOUND`, `INVALID_PHASE`, `PLAYER_SKIPPED`, `INVALID_SESSION`) ou en échec (`INTERNAL_ERROR`)                                                      |
 
+## WebSocket de compte
+
+Un joueur connecté à son compte ouvre `ws://localhost:3000/ws/account`, hors de toute salle et en plus de `/ws` pendant une partie. La connexion est authentifiée par le cookie de session (`credentials` du navigateur), sans token : `401` sans session valide. Le serveur n'attend aucun message du client.
+
+Types : `AccountServerMessage` dans les deux fichiers `protocol.ts`, lu côté front par `parseAccountServerMessage`.
+
+| Sens             | `type`                | `payload`                                                                   | Description                                                                                                       |
+| ---------------- | --------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| serveur → client | `presence_snapshot`   | `{ onlineIds: string[] }`                                                   | Envoyé à l'ouverture : les amis en ligne. Suivi d'un `invitation_received` par invitation en cours                |
+| serveur → client | `friend_presence`     | `{ userId: string, online: boolean }`                                       | Un ami passe en ligne (première connexion `/ws/account`) ou hors ligne (dernière fermée)                          |
+| serveur → client | `friends_changed`     | aucun                                                                       | La liste d'amis, les demandes ou les blocages ont changé : relire `GET /friends`                                  |
+| serveur → client | `invitation_received` | `{ invitationId, roomCode, from: { userId, pseudo, avatarUrl }, expiresAt }` | Un ami invite dans sa salle. `expiresAt` en ms. Pour accepter : `POST /rooms/{roomCode}/join` avec le cookie      |
+| serveur → client | `invitation_expired`  | `{ invitationId: string }`                                                  | L'invitation n'est plus valable : 5 min écoulées, invité entré, partie lancée, salle fermée ou invitation remplacée |
+
+Règles (amis, blocage, envoi d'une invitation) : `amis.md` du back.
+
 ## Vie de la connexion
 
 - Le serveur envoie des pings WebSocket natifs et ferme les connexions inactives depuis plus de 60 s.
-- Un message de plus de 16 Kio coupe la connexion. Au-delà de 20 messages par seconde, le serveur la ferme avec le code 1008 (`securite.md` du back).
+- Un message de plus de 16 Kio coupe la connexion. Au-delà de 20 messages par seconde, sur `/ws` comme sur `/ws/account`, le serveur la ferme avec le code 1008 (`securite.md` du back).
 - Le client envoie un `ping` applicatif toutes les 10 s, considère la connexion morte sans `pong` sous 5 s et se reconnecte avec un backoff exponentiel (README du front).
 
 ## Modifier le protocole
@@ -56,5 +76,5 @@ Un changement de message se fait dans les deux dépôts (une PR chacun) et dans 
 
 ## Références
 
-- Back : [`rooms.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/rooms.md), [`game-phases.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/game-phases.md), [`scoring.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/scoring.md), [`securite.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/securite.md), [ADR 0006](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/adr/0006-salles-en-http.md).
+- Back : [`rooms.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/rooms.md), [`game-phases.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/game-phases.md), [`scoring.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/scoring.md), [`securite.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/securite.md), [`comptes.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/comptes.md), [`amis.md`](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/amis.md), [ADR 0006](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/adr/0006-salles-en-http.md), [ADR 0012](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/adr/0012-comptes-et-sessions.md).
 - Front : [`connexion-perdue.md`](https://github.com/Wiibleyde/mimicmimicparty-front/blob/dev/docs/features/connexion-perdue.md), [`analyse-imitation.md`](https://github.com/Wiibleyde/mimicmimicparty-front/blob/dev/docs/features/analyse-imitation.md), [README](https://github.com/Wiibleyde/mimicmimicparty-front/blob/dev/README.md#websocket).
