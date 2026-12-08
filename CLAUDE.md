@@ -8,6 +8,10 @@ Contient les dépôts `mimicmimicparty-back` et `mimicmimicparty-front` en submo
 - Un commit dans un sous-dépôt se fait dans ce sous-dépôt, sur une branche créée depuis `develop` (back) ou `dev` (front), jamais en détaché.
 - Ne pas mettre à jour un pointeur de submodule vers un commit absent du remote du sous-dépôt.
 
+## Outillage IA
+
+`.claude/` (skills, agents, hooks, permissions) et `.mcp.json` (Jira, Context7, Playwright) sont décrits dans `docs/features/outillage-ia.md`. Les procédures récurrentes y sont des skills : rédiger un ticket, démarrer un ticket, vérifier, ouvrir une PR, changer le protocole, mettre à jour les submodules, écrire un ADR, lancer la stack. Une règle propre au code d'un sous-dépôt va dans son `CLAUDE.md`, pas dans `.claude/`.
+
 ## Documentation
 
 Ici ne va que ce qui concerne le front et le back à la fois :
