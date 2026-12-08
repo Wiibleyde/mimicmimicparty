@@ -1,0 +1,8 @@
+[submodule "mimicmimicparty-back"]
+	path = mimicmimicparty-back
+	url = https://github.com/Wiibleyde/mimicmimicparty-back.git
+	branch = develop
+[submodule "mimicmimicparty-front"]
+	path = mimicmimicparty-front
+	url = https://github.com/Wiibleyde/mimicmimicparty-front.git
+	branch = dev

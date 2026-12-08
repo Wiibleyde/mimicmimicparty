@@ -1,0 +1,115 @@
+# Stack de dev complète : front (Vite) + back (Bun) + PostgreSQL + Garage, avec rechargement à chaud.
+#   docker compose up -d --build
+#   docker compose --profile observability up -d --build   # + Grafana sur http://localhost:3001
+name: mimicmimicparty
+
+x-back-env: &back-env
+  env_file:
+    - path: ./mimicmimicparty-back/.env.example
+    - path: ./mimicmimicparty-back/.env
+      required: false
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mimic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mimic}
+      POSTGRES_DB: ${POSTGRES_DB:-mimicmimicparty}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  garage:
+    image: dxflrs/garage:v2.4.1
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: &garage-rpc-secret 498516d2a5254af9950ebdcfdfd848b2481573cbb618e319182b70ef5e63f15c
+    volumes:
+      - ./mimicmimicparty-back/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
+  # L'image garage n'a pas de shell : on copie le binaire dans une alpine pour scripter l'init.
+  garage-init:
+    <<: *back-env
+    build:
+      dockerfile_inline: |
+        FROM dxflrs/garage:v2.4.1 AS garage
+        FROM alpine:3
+        COPY --from=garage /garage /usr/local/bin/garage
+    network_mode: service:garage
+    environment:
+      GARAGE_RPC_SECRET: *garage-rpc-secret
+    volumes:
+      - ./mimicmimicparty-back/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta:ro
+      - ./garage-init.sh:/garage-init.sh:ro
+    command: ["sh", "/garage-init.sh"]
+    restart: "no"
+    depends_on:
+      - garage
+
+  back:
+    <<: *back-env
+    build:
+      context: ./mimicmimicparty-back
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      FRONT_ORIGIN: http://localhost:${FRONT_PORT:-5173}
+      S3_ENDPOINT: http://garage:3900
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mimic}:${POSTGRES_PASSWORD:-mimic}@postgres:5432/${POSTGRES_DB:-mimicmimicparty}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports:
+      - "${BACK_PORT:-3000}:3000"
+    volumes:
+      - ./mimicmimicparty-back:/app
+      - /app/node_modules
+      - /app/src/generated
+    depends_on:
+      postgres:
+        condition: service_healthy
+      garage-init:
+        condition: service_completed_successfully
+
+  front:
+    build:
+      context: ./mimicmimicparty-front
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:${BACK_PORT:-3000}
+      VITE_WS_URL: ws://localhost:${BACK_PORT:-3000}/ws
+    ports:
+      - "${FRONT_PORT:-5173}:5173"
+    volumes:
+      - ./mimicmimicparty-front:/app
+      - /app/node_modules
+    depends_on:
+      - back
+
+  otel-lgtm:
+    profiles: ["observability"]
+    image: grafana/otel-lgtm:0.38.1
+    restart: unless-stopped
+    # Grafana est en accès anonyme Admin : écoute limitée à la machine locale.
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./mimicmimicparty-back/observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/mimicmimicparty.yaml:ro
+      - ./mimicmimicparty-back/observability/grafana/provisioning/alerting.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/mimicmimicparty.yaml:ro
+      - ./mimicmimicparty-back/observability/grafana/dashboards:/otel-lgtm/dashboards/mimicmimicparty:ro
+      - otel-lgtm-data:/data
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:
+  otel-lgtm-data:
