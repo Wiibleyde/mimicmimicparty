@@ -11,7 +11,7 @@ Sans monorepo, le front ne peut pas importer le code du back. Les fichiers dont 
 ## Règles
 
 - Ne pas déplacer ni modifier un de ces fichiers sans reporter le changement dans l'autre dépôt. Un déplacement des types qu'ils importent ne change que leurs lignes d'import.
-- `src/lib/ws/protocol.ts` du front importe `PlayerColorId` depuis `src/components/custom/color-picker.tsx`, qui ne doit donc pas bouger.
+- `src/lib/ws/protocol.ts` du front importe `PlayerColorId` depuis `src/lib/player-colors.ts`, dont la palette doit rester alignée sur `PLAYER_COLORS` de `src/game/runtime/room.ts` du back.
 - Toute modification de l'algorithme d'extraction incrémente `version` dans `features.ts` (`scoring.md` du back).
 - Après une modification du scoring côté back, régénérer les fixtures du front (`src/test/fixtures/sound-features.json` et `scores.json`) depuis le back. Les commandes, dans `analyse-imitation.md` et `lab.md` du front, supposent `FRONT=../mimicmimicparty-front` : c'est la disposition des submodules de ce dépôt.
 

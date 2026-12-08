@@ -15,6 +15,8 @@ Détail des règles (délai de grâce, remplacement d'une connexion, `INVALID_SE
 
 Objets JSON `{ type, payload }`.
 
+Le `color` d'un joueur vaut `chart-1` à `chart-8` (`PLAYER_COLORS` de `src/game/runtime/room.ts` du back, `PLAYER_COLORS` de `src/lib/player-colors.ts` du front, à garder alignés) et n'est porté que par un joueur de la salle : le back refuse une couleur prise à la jonction HTTP (`COLOR_TAKEN`, voir `rooms.md` du back).
+
 | Sens             | `type`                | `payload`                                                               | Description                                                                                                                                                                                                                                                                                              |
 | ---------------- | --------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | serveur → client | `welcome`             | `{ clientId: string }`                                                  | Envoyé à la connexion, `clientId` = `playerId`                                                                                                                                                                                                                                                           |
