@@ -56,6 +56,7 @@ Ici, ce qui concerne le front et le back à la fois :
 - [`docs/features/chargement-manche.md`](docs/features/chargement-manche.md) : lancement de la partie et chargement des manches ;
 - [`docs/features/lecture-synchronisee.md`](docs/features/lecture-synchronisee.md) : lecture du son au même instant chez tous les joueurs ;
 - [`docs/features/stack-docker.md`](docs/features/stack-docker.md) : stack de dev Docker ;
+- [`docs/features/deploiement.md`](docs/features/deploiement.md) : production sur rivendell et mise en ligne d'une version ;
 - [`docs/adr/`](docs/adr/) : décisions communes (`NNNN-titre-court.md`).
 
 Le reste est dans chaque dépôt : `docs/features/` et `docs/adr/` du [back](https://github.com/Wiibleyde/mimicmimicparty-back/tree/develop/docs) et du [front](https://github.com/Wiibleyde/mimicmimicparty-front/tree/dev/docs).
