@@ -1,22 +1,22 @@
 # Lancement de la partie et chargement des manches (SCRUM-38, SCRUM-82, SCRUM-87)
 
-Avant chaque manche, chaque joueur télécharge et décode le son, puis prévient le serveur qu'il est prêt. La manche ne démarre que quand tout le monde est prêt, ou après un délai maximum, pour que personne ne soit retardé par le réseau au moment d'écouter. C'est la phase `loading` de la partie (`game-phases.md` du back), avant chaque manche.
+Avant chaque manche, chaque joueur télécharge et décode le son, puis prévient le serveur qu'il est prêt. La manche ne démarre que quand tout le monde est prêt, ou après un délai maximum, pour que personne ne soit retardé par le réseau au moment d'écouter. C'est la phase `loading` de la partie (`game-phases.md` du back), avant chaque manche, juste après la roue des règles (`wheel`, SCRUM-374).
 
 Back : logique dans `src/game/core/machine.ts`, messages dans `src/ws/handler.ts`. Front : écran dans `src/components/custom/round/round-loading-screen.tsx`, affiché par la page du lobby (`src/components/custom/lobby/lobby-page.tsx`, `/lobby/$roomCode`) sans changer d'URL : le WebSocket y reste ouvert, et le token de connexion est à usage unique côté back.
 
 ## Flux
 
-1. L'hôte clique sur « Lancer la partie » dans le lobby : le front envoie `start_game` avec `payload.rounds` (nombre de manches choisi par l'hôte, `lobby-hote.md` du front) et le bouton passe en « Lancement… ». Pour les manches suivantes, c'est la fin des résultats de la manche précédente qui relance le chargement.
-2. Le serveur crée une manche en chargement, identifiée par un `roundId`. Tous les joueurs reçoivent `game_started` (première manche seulement), `phase_changed` (`loading`) avec la manche (`round.id`, `round.index`, `round.total`, `round.soundId`, `round.soundUrl`), puis `ready_progress` avec `ready: 0`.
-3. Le front affiche l'écran de chargement (`RoundLoadingScreen`) et précharge le son (`useSoundPreload`).
-4. Une fois le son décodé, le front envoie `{ "type": "ready", "payload": { "roundId": "..." } }`. Il le renvoie à la reconnexion.
+1. L'hôte clique sur « Lancer la partie » dans le lobby : le front envoie `start_game` avec `payload.rounds` (nombre de manches choisi par l'hôte, `lobby-hote.md` du front) et le bouton passe en « Lancement… ». Pour les manches suivantes, c'est la fin des résultats de la manche précédente qui relance la roue, puis le chargement.
+2. Le serveur crée la manche, identifiée par un `roundId`, et tire sa règle : phase `wheel` (roue des règles, 6 s en mode classique, voir [game-phases.md du back](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/game-phases.md#roue-des-r%C3%A8gles-scrum-374)). Tous les joueurs reçoivent `game_started` (première manche seulement) puis `phase_changed` (`wheel`) avec la manche (`round.id`, `round.index`, `round.total`, `round.rule`, `round.soundId`, `round.soundUrl`, `round.startAt` : départ de la roue). Le front affiche la roue et précharge déjà le son (`useSoundPreload`), copie sabotée comprise, voir [roue.md du front](https://github.com/Wiibleyde/mimicmimicparty-front/blob/dev/docs/features/roue.md).
+3. À la fin de la roue, le serveur passe en `loading` : `phase_changed` (`loading`), puis `ready_progress` avec `ready: 0`. Le front affiche l'écran de chargement (`RoundLoadingScreen`) ; le préchargement commencé pendant la roue continue, ou est déjà fini.
+4. Une fois le son décodé et la phase `loading` reçue, le front envoie `{ "type": "ready", "payload": { "roundId": "..." } }`. Il le renvoie à la reconnexion.
 5. À chaque `ready`, le serveur diffuse `ready_progress { roundId, ready, total }` à toute la salle. Le front met à jour la barre « x joueurs prêts sur N ».
 6. Quand `ready` atteint `total`, ou au bout de 15 s (`LOADING_TIMEOUT_MS`), le serveur passe en phase `listening` et diffuse `phase_changed` puis `round_started { roundId, startAt }`, avec l'heure de lecture du son. Le front passe sur l'écran d'écoute (`RoundListeningScreen`) et lance la lecture, voir [lecture-synchronisee.md](lecture-synchronisee.md). Le serveur n'envoie pas de `ready_progress` final.
 
 ## Règles côté back
 
 - `total` est le nombre de joueurs de la partie. Un joueur qui part pendant le chargement est retiré du décompte (et de `total`) : si tous les joueurs restants sont prêts, la manche démarre aussitôt.
-- Un `ready` répété, ou reçu après le démarrage de la manche, est ignoré sans erreur.
+- Un `ready` répété, reçu pendant la roue ou après le démarrage de la manche, est ignoré sans erreur : le front attend `loading` pour l'envoyer.
 - Un `roundId` qui ne correspond pas à la manche de la salle renvoie l'erreur `ROUND_NOT_FOUND`.
 - Au délai maximum (timer serveur, posé à l'entrée en `loading`), la manche démarre sans attendre les joueurs pas prêts : ils sont exclus de cette manche plutôt que de bloquer la salle.
 
