@@ -31,12 +31,12 @@ sequenceDiagram
 
 1. **Lobby** : l'hôte choisit le mode, diffusé à toute la salle dans `settings_updated`. `start_game` est refusé avec `NOT_ENOUGH_PLAYERS` sous 3 joueurs ; le front grise le bouton avant.
 2. **Roue** : inchangée. L'ordre de la chaîne est tiré au hasard à chaque manche et affiché dès la roue.
-3. **Maillons** : un seul joueur joue à la fois (`round.chain.activePlayerId`), en `loading`, `listening` puis `imitating`. Il écoute `round.chain.sourceUrl` : le son original pour le premier maillon, la prise du dernier maillon réussi pour les suivants. Les autres voient un écran d'attente avec la chaîne et le compte à rebours, sans jamais charger la source.
+3. **Maillons** : un seul joueur joue à la fois (`round.chain.activePlayerId`), en `loading`, `listening` puis `imitating`. Il écoute `round.chain.sourceUrl` : le son original pour le premier maillon, la prise du dernier maillon dont l'audio est stocké pour les suivants. Les autres voient un écran d'attente avec la chaîne et le compte à rebours, sans jamais charger la source.
 4. **Relais** : la prise est envoyée en HTTP comme en classique, puis `imitation_submitted` passe au maillon suivant. Le serveur sert la prise source au maillon suivant pendant son tour ; les prises sont supprimées à l'entrée en `results`.
 5. **Reveal** : une étape par maillon réussi, dans l'ordre de la chaîne. À la première étape, le front joue l'original puis la prise. Chaque maillon révélé montre son score par rapport à l'original et au maillon écouté, et la courbe de dérive.
 6. **Résultats** : le classement compte le score de chaque maillon par rapport à ce que le joueur a écouté, règle de la roue appliquée.
 
-Maillon manqué (pas prêt, pas de prise, joueur parti) : le joueur suivant écoute la même source.
+Maillon manqué (pas prêt, pas de prise, joueur parti) : le joueur suivant écoute la même source. Un maillon soumis sans audio stocké est révélé avec son score seul et ne sert pas de source.
 
 Messages et champs (`round.mode`, `round.chain`, `NOT_ENOUGH_PLAYERS`, `NOT_YOUR_TURN`) : [websocket.md](../protocole/websocket.md).
 
