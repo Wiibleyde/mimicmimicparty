@@ -64,8 +64,10 @@ Types : `AccountServerMessage` dans les deux fichiers `protocol.ts`, lu côté f
 | serveur → client | `friends_changed`     | aucun                                                                       | La liste d'amis, les demandes ou les blocages ont changé : relire `GET /friends`                                  |
 | serveur → client | `invitation_received` | `{ invitationId, roomCode, from: { userId, pseudo, avatarUrl }, expiresAt }` | Un ami invite dans sa salle. `expiresAt` en ms. Pour accepter : `POST /rooms/{roomCode}/join` avec le cookie      |
 | serveur → client | `invitation_expired`  | `{ invitationId: string }`                                                  | L'invitation n'est plus valable : 5 min écoulées, invité entré, partie lancée, salle fermée ou invitation remplacée |
+| serveur → client | `sanction_received`   | `{ sanctionType, reason, expiresAt }`                                       | Sanction d'un modérateur : `sanctionType` `WARNING`, `MUTE` ou `BAN`, `expiresAt` en ms (`null` : sans fin). Un `BAN` ferme ensuite les connexions, voir `admin.md` du back |
+| serveur → client | `submission_reviewed` | `{ submissionId, name, status, comment }`                                   | Une proposition de son a été traitée : `status` `ACCEPTED`, `REJECTED` ou `NEEDS_CHANGES`, `comment` du modérateur ou `null` |
 
-Règles (amis, blocage, envoi d'une invitation) : `amis.md` du back.
+Règles (amis, blocage, envoi d'une invitation) : `amis.md` du back. Sanctions et propositions de sons : `admin.md` du back.
 
 ## Vie de la connexion
 
