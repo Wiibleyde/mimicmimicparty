@@ -12,11 +12,11 @@ Mode de jeu `mystery` (epic SCRUM-132) : à chaque manche, un joueur imite un so
 Règles :
 
 - 3 joueurs minimum, une manche par joueur dans l'ordre d'arrivée (`start_game.rounds` est ignoré). La manche d'un imitateur parti est sautée.
-- 4 propositions : le son de la manche et 3 leurres tirés du même catalogue, jamais le son d'une autre manche.
+- 4 propositions : le son de la manche et 3 leurres tirés dans tout le catalogue de la partie. Le son d'une autre manche peut servir de leurre : un son vu comme leurre peut être la réponse plus tard, seul un son déjà joué ne revient jamais comme réponse.
 - Devineur : de 100 points (réponse immédiate) à 50 points (au délai) pour une bonne réponse, 0 sinon.
 - Imitateur : 100 points multipliés par la part des devineurs présents qui ont trouvé.
 - La roue s'applique aux points : « double » les double, « bonus » ajoute 50 points à un joueur qui a marqué.
-- Sans prise enregistrée (délai de chargement ou d'imitation dépassé), la manche passe aux résultats sans points.
+- Sans prise enregistrée (délai de chargement ou d'imitation dépassé, imitateur parti dès la roue) ou sans devineur restant, la manche passe aux résultats sans points.
 
 ## Côté back
 
