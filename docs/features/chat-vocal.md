@@ -1,12 +1,12 @@
-# Chat vocal (SCRUM-15)
+# Chat vocal et caméra (SCRUM-15)
 
-Les joueurs d'une salle se parlent entre les manches par un serveur LiveKit auto-hébergé. Le vocal ne doit jamais s'entendre dans une prise ni couvrir l'écoute, l'imitation ou le reveal : le back ouvre et ferme la parole à chaque phase. Choix techniques : [ADR 0004](../adr/0004-chat-vocal-livekit.md).
+Les joueurs d'une salle se parlent entre les manches par un serveur LiveKit auto-hébergé. Le vocal ne doit jamais s'entendre dans une prise ni couvrir l'écoute, l'imitation ou le reveal : le back ouvre et ferme la parole à chaque phase. Une caméra facultative montre le joueur dont c'est le tour. Choix techniques : [ADR 0004](../adr/0004-chat-vocal-livekit.md) et [ADR 0005](../adr/0005-camera-des-imitations.md).
 
 Détail par côté : [back](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/chat-vocal.md), [front](https://github.com/Wiibleyde/mimicmimicparty-front/blob/dev/docs/features/chat-vocal.md).
 
 ## Parcours
 
-1. Le back envoie `voice_state { open }` aux joueurs si LiveKit est configuré. Sans ce message, le front n'affiche rien et le jeu marche comme avant.
+1. Le back envoie `voice_state { open, cameraPlayerId }` aux joueurs si LiveKit est configuré. Sans ce message, le front n'affiche rien et le jeu marche comme avant.
 2. Au clic sur "Rejoindre le vocal", le front demande un jeton (`POST /voice/token`), charge `livekit-client` et se connecte directement à LiveKit, micro coupé.
 3. LiveKit prévient le back (`POST /voice/webhook`, signé) de l'arrivée du joueur. Le back lui donne alors le droit de parler, si la phase le permet.
 4. À chaque phase, le back change les droits dans LiveKit et envoie `voice_state`. Le front coupe de son côté sans attendre LiveKit : copie du micro arrêtée, lecture des autres muette.
@@ -33,11 +33,28 @@ En production, l'API est sous `/api` (`/api/voice/token`).
 - `off` retire le vocal de la salle. L'hôte choisit dans le lobby (`update_settings { voiceChatMode }`).
 - En enchaînement manuel, la parole reste fermée tant que l'hôte n'a pas fini le reveal.
 
+## Caméra (SCRUM-240, SCRUM-241, SCRUM-242)
+
+| Mode                    | `imitating`           | `reveal`        | Autres phases |
+| ----------------------- | --------------------- | --------------- | ------------- |
+| Classic, Vote du public | aucune                | joueur révélé   | aucune        |
+| Téléphone arabe         | maillon qui imite     | joueur révélé   | aucune        |
+| Son mystère             | aucune                | pas de reveal   | aucune        |
+
+1. Le joueur rejoint le vocal, ouvre le panneau caméra, lit qui le verra et l'active. Le front envoie `set_camera { on: true }`, la salle le voit par `players_updated.cameraOn`.
+2. À chaque phase et à chaque joueur révélé, le back donne le droit `CAMERA` au seul joueur du tour et annonce `cameraPlayerId`. Le micro n'est jamais permis en même temps.
+3. Le front du joueur publie une copie de sa caméra, les autres s'abonnent à cette seule piste. Au tour suivant, la copie est arrêtée et le droit retiré.
+
+- Réglage `off`, joueur coupé par l'hôte ou compte rendu muet : pas de caméra.
+- Chacun peut masquer la caméra d'un joueur pour soi, ou la signaler : le signalement rejoint la file de modération (`camera: true`), sans image.
+- 480p et 15 images par seconde, imposés par le front seulement. Deux couches (simulcast) ; si la connexion d'un joueur est faible, il garde la voix et perd la vidéo jusqu'au tour suivant.
+
 ## Sécurité et vie privée
 
 - Jeton limité à une salle et un joueur, sans droit de parler : ce droit ne vient que du back, une fois le joueur arrivé. Ni spectateur ni overlay.
 - Le secret LiveKit reste dans le back et dans LiveKit. Jetons absents des logs du back.
-- Aucun enregistrement du vocal : le service d'enregistrement de LiveKit (Egress) n'est pas installé.
+- La caméra n'est vue que des joueurs connectés au vocal, jamais des spectateurs ni de l'overlay. L'information est affichée avant l'activation.
+- Aucun enregistrement du vocal ni de la caméra : le service d'enregistrement de LiveKit (Egress) n'est pas installé.
 
 ## Pannes
 
@@ -46,6 +63,7 @@ En production, l'API est sous `/api` (`/api/voice/token`).
 | LiveKit arrêté ou injoignable | Message dans le dock, bouton pour réessayer. La partie continue                                      |
 | Webhook non reçu              | Les joueurs se connectent mais personne ne peut parler. Vérifier l'URL et la clé du webhook |
 | Changement de droits échoué   | Avertissement `Voice rights not applied` du back ; le front coupe quand même                         |
+| Caméra refusée ou absente     | Message dans le dock, le joueur reste dans le vocal et la partie continue                            |
 | Back redémarré                | Les salles sont perdues : le salon LiveKit se ferme quand il est vide                                |
 
 ## En dev
