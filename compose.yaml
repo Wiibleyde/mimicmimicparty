@@ -61,6 +61,11 @@ services:
       context: ./mimicmimicparty-back
       dockerfile: Dockerfile.dev
     restart: unless-stopped
+    # Seed des sons de démo avant le démarrage : l'import saute les sons déjà au catalogue, et un échec ne bloque pas le back.
+    command:
+      - sh
+      - -c
+      - bunx prisma generate && bunx prisma migrate deploy && { bun scripts/entrypoint.ts sounds:import seed/sounds || echo "Seed des sons en échec"; } && bun run dev
     environment:
       PORT: 3000
       FRONT_ORIGIN: http://localhost:${FRONT_PORT:-5173}
