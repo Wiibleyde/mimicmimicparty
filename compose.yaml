@@ -1,6 +1,7 @@
 # Stack de dev complète : front (Vite) + back (Bun) + PostgreSQL + Garage, avec rechargement à chaud.
 #   docker compose up -d --build
 #   docker compose --profile observability up -d --build   # + Grafana sur http://localhost:3001
+#   LIVEKIT_URL=ws://localhost:7880 docker compose --profile voice up -d --build   # + chat vocal
 name: mimicmimicparty
 
 x-back-env: &back-env
@@ -72,6 +73,11 @@ services:
       S3_ENDPOINT: http://garage:3900
       DATABASE_URL: postgresql://${POSTGRES_USER:-mimic}:${POSTGRES_PASSWORD:-mimic}@postgres:5432/${POSTGRES_DB:-mimicmimicparty}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      # Vide = chat vocal absent. À définir avec le profil `voice`.
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_URL: http://livekit:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: dev-secret-only-for-local-livekit-000
     ports:
       - "${BACK_PORT:-3000}:3000"
     volumes:
@@ -112,6 +118,33 @@ services:
       - ./mimicmimicparty-back/observability/grafana/provisioning/alerting.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/mimicmimicparty.yaml:ro
       - ./mimicmimicparty-back/observability/grafana/dashboards:/otel-lgtm/dashboards/mimicmimicparty:ro
       - otel-lgtm-data:/data
+
+  livekit:
+    profiles: ["voice"]
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    environment:
+      LIVEKIT_KEYS: "devkey: dev-secret-only-for-local-livekit-000"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: 127.0.0.1
+        room:
+          auto_create: false
+        webhook:
+          api_key: devkey
+          urls:
+            - http://back:3000/voice/webhook
+          filter_params:
+            include_events: [participant_joined, participant_left]
+    # Clés de dev publiques : écoute limitée à la machine locale.
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
 
 volumes:
   postgres-data:
