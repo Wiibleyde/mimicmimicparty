@@ -4,7 +4,7 @@ Mode de jeu `mystery` (epic SCRUM-132) : à chaque manche, un joueur imite un so
 
 ## Flux d'une manche
 
-1. `wheel` : la roue tire la règle de la manche, l'écran affiche l'imitateur.
+1. `wheel`, seulement si l'hôte a activé la roue : elle tire la règle de la manche, l'écran affiche l'imitateur.
 2. `loading`, `listening`, `imitating` : seul l'imitateur charge, écoute puis imite le son. Les devineurs voient qui joue et les sons proposés, jamais le son lui-même.
 3. `guessing` (25 s) : la prise de l'imitateur est servie à tous, chaque devineur envoie `guess` (une seule réponse). La phase se termine quand tous ont répondu ou au délai.
 4. `results` : bonne réponse, réponse de chacun et points de la manche.
