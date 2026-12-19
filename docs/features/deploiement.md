@@ -14,7 +14,7 @@ navigateur ─▶ Caddy (TLS, CrowdSec) ─┬─ /api/*  (préfixe retiré) ─
 - Ces deux URL sont figées dans l'image du front au build (variables `VITE_API_URL` et `VITE_WS_URL` de l'environment GitHub `production` du front) : changer de domaine demande une nouvelle release du front.
 - PostgreSQL et Garage ne sont joignables que par la stack. Seuls `mimic-api` et `mimic-web` sont sur le réseau `front` de Caddy, et aucun port n'est publié.
 - Le back lit l'adresse du client dans `X-Forwarded-For` en faisant confiance aux réseaux Docker (`TRUSTED_PROXIES`), pour que ses limites de débit restent par visiteur.
-- Les envois de prises (`POST /api/rooms/{code}/rounds/{roundId}/take`) et l'ajout de sons (`/api/admin/sounds`) échappent au WAF de CrowdSec : il lit l'audio comme du texte et bannirait le joueur. Le jeton de session ou la clé admin les protège.
+- Toute route qui reçoit un fichier doit échapper au WAF de CrowdSec (`@wafScanned` dans le Caddyfile) : il lit l'audio et les images comme du texte, bannirait le joueur et peut saturer le processeur jusqu'à faire répondre 500 à tous les sites du serveur. Routes concernées : `/api/rooms/{code}/rounds/{roundId}/take`, `/api/admin/sounds`, `/api/submissions`, `/api/me/sounds`, `/api/me/avatar` et `/api/admin/packs/{id}/cover`. Le jeton de session, le compte ou la clé admin les protège. Une nouvelle route d'envoi s'ajoute au Caddyfile avant la mise en ligne.
 
 ## Sur le serveur
 
@@ -31,10 +31,11 @@ Les images GHCR sont privées : le serveur a un `docker login ghcr.io` avec un j
 
 ## Mettre en ligne une version
 
-1. Publier la version avec le workflow `Release` du dépôt concerné (back ou front, voir leur doc de release).
-2. Sur rivendell, dans `~/infra/services/mimicmimicparty/`, passer `MIMIC_BACK_TAG` ou `MIMIC_FRONT_TAG` à la nouvelle version (`X.Y.Z`, sans `v`) dans `.env`.
-3. Lancer `./deploy.sh`.
-4. Vérifier : `curl https://mimic-mimic-party.wiibleyde.dev/version.json` pour le front, `docker compose ps -a` pour le back (`mimic-migrate` et `mimic-garage-init` en `Exited (0)`, `mimic-api` en `healthy`).
+1. Sauvegarder la base si la version contient une migration : `docker exec mimic-db pg_dump -U mimic -Fc mimicmimicparty > ~/backups/mimicmimicparty/avant-X.Y.Z.dump`.
+2. Publier la version avec le workflow `Release` du dépôt concerné (back ou front, voir leur doc de release).
+3. Sur rivendell, dans `~/infra/services/mimicmimicparty/`, passer `MIMIC_BACK_TAG` ou `MIMIC_FRONT_TAG` à la nouvelle version (`X.Y.Z`, sans `v`) dans `.env`.
+4. Lancer `./deploy.sh`.
+5. Vérifier : `curl https://mimic-mimic-party.wiibleyde.dev/version.json` pour le front, `docker compose ps -a` pour le back (`mimic-migrate` et `mimic-garage-init` en `Exited (0)`, `mimic-api` en `healthy`).
 
 Avant `mimic-api`, `mimic-migrate` applique les migrations et `mimic-garage-init` vérifie le layout, le bucket et la clé de Garage. Si l'un échoue, `mimic-api` ne redémarre pas : lire `docker logs mimic-migrate` ou `docker logs mimic-garage-init`.
 
@@ -55,7 +56,7 @@ docker cp ./sons mimic-api:/tmp/sons
 docker exec mimic-api bun scripts/entrypoint.ts sounds:import /tmp/sons
 ```
 
-Les routes `/api/admin/*` répondent 404 tant que `ADMIN_API_KEY` est vide dans `.env` (valeur par défaut). La renseigner seulement le temps d'utiliser la page `/lab` ou l'API admin, puis la vider et relancer `docker compose up -d`.
+Les routes `/api/admin/*` demandent un compte modérateur ou admin. `ADMIN_API_KEY` reste vide dans `.env` : la clé n'est utile qu'à un script, le temps de s'en servir. Le rôle d'un compte déjà inscrit se change sur le serveur, voir la [doc des comptes du back](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/comptes.md).
 
 ## Surveillance
 
