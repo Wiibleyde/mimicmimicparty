@@ -49,7 +49,11 @@ Remettre la version précédente dans `.env` et relancer `./deploy.sh`. Les migr
 
 ## Catalogue de sons
 
-À l'installation, le catalogue a reçu les 17 sons de dev de `seed/sounds` (dépôt back), puis 32 sons de [myinstants.com](https://www.myinstants.com/en/categories/sound%20effects/fr/) (catégorie effets sonores, France), choisis pour être imitables et sans contenu blessant : 49 sons actifs. Ces 32 sons n'existent qu'en production, pas dans le dépôt. Les fichiers de plus de 15 s ont été coupés à 14,5 s avant l'import, et deux sons sans attaque détectable ont été refusés (`NO_ONSET`). Pour en ajouter depuis un dossier du serveur :
+À l'installation, le catalogue a reçu les 17 sons de dev de `seed/sounds` (dépôt back), puis 32 sons de [myinstants.com](https://www.myinstants.com/en/categories/sound%20effects/fr/) (catégorie effets sonores, France), choisis pour être imitables et sans contenu blessant : 49 sons actifs. Ces 32 sons n'existent qu'en production, pas dans le dépôt. Les fichiers de plus de 15 s ont été coupés à 14,5 s avant l'import, et deux sons sans attaque détectable ont été refusés (`NO_ONSET`).
+
+Le 19/12/2026, 163 sons courts de myinstants.com (5,5 s au plus, silences coupés) ont été ajoutés, et 8 packs gratuits publiés : Memes, Réactions, Jeux vidéo, Films et séries, Musique et jingles, Bruitages, Anime, Sport. Les sons vulgaires, sexuels ou insultants sont écartés plutôt que rangés dans un pack à part : sans pack choisi, une partie pioche dans tout le catalogue. Les anciens sons longs restent dans le catalogue, hors des packs.
+
+Pour ajouter des sons depuis un dossier du serveur :
 
 ```bash
 docker cp ./sons mimic-api:/tmp/sons
