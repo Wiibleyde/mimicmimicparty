@@ -33,7 +33,7 @@ docker compose down -v
 
 Chaque dépôt est monté dans `/app` de son conteneur. `node_modules` (et `src/generated` pour le back) sont des volumes propres au conteneur : ils ne polluent pas l'hôte et ne sont pas écrasés par le montage.
 
-Au démarrage, le conteneur du back exécute `prisma generate`, `prisma migrate deploy` puis `bun run dev` : les migrations sont appliquées automatiquement.
+Au démarrage, le conteneur du back exécute `prisma generate`, `prisma migrate deploy`, importe les sons de démo de `mimicmimicparty-back/seed/sounds` puis lance `bun run dev` : les migrations sont appliquées et le catalogue est jouable dès le premier `up`, sans commande à la main. L'import saute les sons déjà présents (même nom) ; un échec est affiché dans les logs du back sans l'empêcher de démarrer.
 
 ## Variables d'environnement
 

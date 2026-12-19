@@ -12,6 +12,7 @@ Sans monorepo, le front ne peut pas importer le code du back. Les fichiers dont 
 
 - Ne pas déplacer ni modifier un de ces fichiers sans reporter le changement dans l'autre dépôt. Un déplacement des types qu'ils importent ne change que leurs lignes d'import.
 - `src/lib/ws/protocol.ts` du front importe `PlayerColorId` depuis `src/lib/player-colors.ts`, dont la palette doit rester alignée sur `PLAYER_COLORS` de `src/game/runtime/room.ts` du back.
+- L'union `WheelRuleId` de `src/lib/ws/protocol.ts` du front doit rester alignée sur `wheelRuleIds` de `src/game/core/wheel-rules.ts` du back (règles de la roue, SCRUM-374). Le front n'a besoin que des identifiants : le back applique les règles de score et envoie `revealedScore` (note de la prise) et `revealedTotal` (total avec la règle), le front ne recopie pas leurs facteurs. Une règle ajoutée au back s'ajoute aussi au catalogue `src/lib/wheel/wheel-rules.ts` du front (libellé, couleur, icône, et traitement audio dans `src/lib/audio/sabotage.ts` pour un sabotage).
 - Toute modification de l'algorithme d'extraction incrémente `version` dans `features.ts` (`scoring.md` du back).
 - Après une modification du scoring côté back, régénérer les fixtures du front (`src/test/fixtures/sound-features.json` et `scores.json`) depuis le back. Les commandes, dans `analyse-imitation.md` et `lab.md` du front, supposent `FRONT=../mimicmimicparty-front` : c'est la disposition des submodules de ce dépôt.
 
