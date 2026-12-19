@@ -36,7 +36,7 @@ sequenceDiagram
 | Parmi les meilleures         | Au retour au lobby, à la fermeture de la salle, au départ du joueur ou à sa demande          |
 | Jointe à un signalement      | Copiée dans Garage et gardée pour la modération, voir [admin.md](https://github.com/Wiibleyde/mimicmimicparty-back/blob/develop/docs/features/admin.md) |
 
-Les prises restent en mémoire du serveur et ne sont jamais écrites dans le stockage objet, sauf signalement. Le lobby l'annonce et permet de refuser la conservation (`keep_takes`) ; l'écran de fin permet de supprimer ses imitations. La conservation est activée par défaut : ce choix reste à valider du point de vue RGPD (SCRUM-254).
+Les prises restent en mémoire du serveur et ne sont jamais écrites dans le stockage objet, sauf signalement. Elles ne sont conservées que si le joueur l'a accepté (SCRUM-254) : le lobby l'annonce avec une case « Garder mes meilleures imitations pour le replay », décochée par défaut, qui envoie `keep_takes { keep: true }`. Sans ce message, rien n'est gardé. Retirer l'accord (case décochée, ou « Supprimer mes imitations » à l'écran de fin) supprime les prises déjà gardées. L'accord disparaît au départ du joueur et à la fermeture de la salle ; il n'est pas redemandé après `play_again`. Si personne n'a accepté, l'écran de fin l'indique à la place de la liste.
 
 ## Back
 
