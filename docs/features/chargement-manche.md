@@ -71,7 +71,7 @@ Les erreurs renvoyées après `start_game` s'affichent dans un bandeau « Imposs
 
 | `error.code`           | Message affiché                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NOT_ENOUGH_SOUNDS`    | Message du serveur suivi de « Réduis le nombre de manches. » (« Pas assez de sons actifs dans le catalogue : 2 pour 3 nécessaires. Réduis le nombre de manches. ») |
+| `NOT_ENOUGH_SOUNDS`    | Message du serveur suivi de « Réduis le nombre de manches. » (« Pas assez de sons actifs dans le catalogue : 2 pour 3 nécessaires. Réduis le nombre de manches. »). En Son mystère, où le nombre de manches est fixe, la fin devient « Change de mode de jeu. », ou « Ajoute des packs ou change de mode de jeu. » si des packs sont choisis |
 | `PLAYERS_NOT_READY`    | « Tous les joueurs ne sont pas encore prêts. »                                                                                                                     |
 | `NOT_HOST`             | « Seul l'hôte peut lancer la partie. »                                                                                                                             |
 | `GAME_ALREADY_STARTED` | « La partie est déjà lancée. »                                                                                                                                     |
