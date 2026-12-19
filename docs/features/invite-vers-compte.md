@@ -29,4 +29,4 @@ La partie en cours reste jouée en invité. Si le joueur revient dans la même s
 
 ## Limites communes
 
-Pseudo de 3 à 20 caractères (`nicknameMaxLength` du back, `PSEUDO_MAX_LENGTH` du front), mot de passe de 8 à 128, e-mail de 254 au plus. Ces valeurs sont dupliquées : en changer une demande de modifier les deux dépôts.
+Pseudo de 20 caractères au plus (`nicknameMaxLength` du back, `PSEUDO_MAX_LENGTH` du front), 3 au moins pour un compte (`pseudoMinLength`), 1 pour un invité, mot de passe de 8 à 128, e-mail de 254 au plus. Ces valeurs sont dupliquées : en changer une demande de modifier les deux dépôts.
