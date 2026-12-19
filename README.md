@@ -55,6 +55,7 @@ Ici, ce qui concerne le front et le back à la fois :
 - [`docs/features/synchro-horloge.md`](docs/features/synchro-horloge.md) : synchronisation d'horloge client/serveur ;
 - [`docs/features/chargement-manche.md`](docs/features/chargement-manche.md) : lancement de la partie et chargement des manches ;
 - [`docs/features/lecture-synchronisee.md`](docs/features/lecture-synchronisee.md) : lecture du son au même instant chez tous les joueurs ;
+- [`docs/features/vote-du-public.md`](docs/features/vote-du-public.md) : mode Vote du public, spectateurs et overlay OBS ;
 - [`docs/features/stack-docker.md`](docs/features/stack-docker.md) : stack de dev Docker ;
 - [`docs/features/outillage-ia.md`](docs/features/outillage-ia.md) : skills, agents, hooks et serveurs MCP de Claude Code (`.claude/`, `.mcp.json`) ;
 - [`docs/features/deploiement.md`](docs/features/deploiement.md) : production sur rivendell et mise en ligne d'une version ;
