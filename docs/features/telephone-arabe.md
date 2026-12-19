@@ -1,4 +1,4 @@
-# Mode Téléphone arabe (SCRUM-130)
+# Mode Téléphone sans fil (SCRUM-130)
 
 Le joueur A imite le son, B imite l'imitation de A, C celle de B, etc. À la fin, on réécoute la chaîne dans l'ordre et on voit la dérive de chaque maillon par rapport à l'original.
 
@@ -30,7 +30,7 @@ sequenceDiagram
 ```
 
 1. **Lobby** : l'hôte choisit le mode, diffusé à toute la salle dans `settings_updated`. `start_game` est refusé avec `NOT_ENOUGH_PLAYERS` sous 3 joueurs ; le front grise le bouton avant.
-2. **Roue** : inchangée. L'ordre de la chaîne est tiré au hasard à chaque manche et affiché dès la roue.
+2. **Roue** : facultative, comme dans les autres modes. L'ordre de la chaîne est tiré au hasard à chaque manche et affiché dès la roue, ou dès le premier maillon sans elle.
 3. **Maillons** : un seul joueur joue à la fois (`round.chain.activePlayerId`), en `loading`, `listening` puis `imitating`. Il écoute `round.chain.sourceUrl` : le son original pour le premier maillon, la prise du dernier maillon dont l'audio est stocké pour les suivants. Les autres voient un écran d'attente avec la chaîne et le compte à rebours, sans jamais charger la source.
 4. **Relais** : la prise est envoyée en HTTP comme en classique, puis `imitation_submitted` passe au maillon suivant. Le serveur sert la prise source au maillon suivant pendant son tour ; les prises sont supprimées à l'entrée en `results`.
 5. **Reveal** : une étape par maillon réussi, dans l'ordre de la chaîne. À la première étape, le front joue l'original puis la prise. Chaque maillon révélé montre son score par rapport à l'original et au maillon écouté, et la courbe de dérive.
