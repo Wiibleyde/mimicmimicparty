@@ -31,13 +31,11 @@ Le back applique les migrations Prisma au démarrage. Après un changement de `p
 
 ## Sons de démo
 
-Une partie refuse de démarrer sans assez de sons (`NOT_ENOUGH_SOUNDS`). Sur une base neuve :
+Une partie refuse de démarrer sans assez de sons (`NOT_ENOUGH_SOUNDS`). Le back importe `seed/sounds` à chaque démarrage du conteneur (sons déjà présents sautés). Pour relancer l'import à la main (par exemple si `Seed des sons en échec` apparaît dans `docker compose logs back`) :
 
 ```bash
 docker compose exec back bun scripts/entrypoint.ts sounds:import seed/sounds
 ```
-
-Relancer ne crée pas de doublon.
 
 ## Code périmé dans le conteneur
 

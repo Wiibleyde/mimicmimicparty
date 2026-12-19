@@ -24,6 +24,7 @@ sequenceDiagram
     Note over H,I: son original puis imitation à startAt
 ```
 
+- En [Son mystère](son-mystere.md), les prises ne sont pas notées : aucune n'est conservée, et seul le titre du plus drôle peut être décerné.
 - Chaque joueur peut aussi écouter seul, sans message au serveur.
 - `startAt` est dans l'horloge du serveur, comme pour l'écoute d'une manche ([synchro-horloge.md](synchro-horloge.md), [lecture-synchronisee.md](lecture-synchronisee.md)). Un client en retard rejoint la lecture en cours.
 
